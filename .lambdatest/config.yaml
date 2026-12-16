@@ -1,0 +1,16 @@
+# LambdaTest Configuration
+
+# Project and folder configuration
+project_id: "01M9YNK1F3YW0TY25TFC2R0G9N"
+folder_id: "01M9YNK2QK0P2B0Z0HXDBHNTW3"
+
+# Test Run configuration
+assignee: 3670789
+
+# Test URL for automation
+# test_url: "https://demo.lambdatestinternal.com"
+
+# Tunnel configuration (optional)
+# tunnel_name: "your_tunnel_name"
+
+
