@@ -11,6 +11,7 @@ export default function Tasks({ name, onLogout }) {
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [titleError, setTitleError] = useState('');
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -32,18 +33,28 @@ export default function Tasks({ name, onLogout }) {
     }
   }
 
-  const reset = () => { setForm(EMPTY); setEditing(null); };
+  const reset = () => { setForm(EMPTY); setEditing(null); setTitleError(''); };
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const save = (e) => {
     e.preventDefault();
+    const title = form.title.trim();
+    if (!title) {
+      setTitleError('Enter a task title.');
+      return;
+    }
+    setTitleError('');
     run(async () => {
-      await api(editing ? `/tasks/${editing}` : '/tasks', { method: editing ? 'PATCH' : 'POST', body: form });
+      await api(editing ? `/tasks/${editing}` : '/tasks', {
+        method: editing ? 'PATCH' : 'POST',
+        body: { ...form, title },
+      });
       reset();
     });
   };
   const edit = ({ _id, title, description, status }) => {
     setEditing(_id);
+    setTitleError('');
     setForm({ title, description, status });
     window.scrollTo(0, 0);
   };
@@ -64,7 +75,16 @@ export default function Tasks({ name, onLogout }) {
       </header>
 
       <form onSubmit={save}>
-        <label>Title<input value={form.title} onChange={set('title')} required maxLength={120} /></label>
+        <label>Title
+          <input
+            value={form.title}
+            onChange={(e) => { setForm({ ...form, title: e.target.value }); setTitleError(''); }}
+            maxLength={120}
+            aria-invalid={!!titleError}
+            aria-describedby="title-error"
+          />
+        </label>
+        {titleError && <p id="title-error" role="alert">{titleError}</p>}
         <label>Description<textarea value={form.description} onChange={set('description')} maxLength={1000} /></label>
         <label>Status<select value={form.status} onChange={set('status')}>{options}</select></label>
         <div className="row">

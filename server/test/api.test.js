@@ -48,3 +48,23 @@ test('duplicate email is rejected', async () => {
   await request(app).post('/api/auth/register')
     .send({ name: 'Sam', email: 'SAM@example.com', password: 'password123' }).expect(409);
 });
+
+test('blank titles are rejected', async () => {
+  const user = await register('blank@example.com');
+
+  // Creating a task with a missing, empty or spaces-only title fails.
+  await request(app).post('/api/tasks').set(user).send({}).expect(400);
+  for (const title of ['', '   ']) {
+    await request(app).post('/api/tasks').set(user).send({ title }).expect(400);
+  }
+
+  // Editing a task to a blank title fails, and the old title is kept.
+  const { body: task } = await request(app).post('/api/tasks').set(user)
+    .send({ title: 'Keep me' }).expect(201);
+  await request(app).patch(`/api/tasks/${task._id}`).set(user).send({ title: '   ' }).expect(400);
+  const { body: tasks } = await request(app).get('/api/tasks').set(user).expect(200);
+  assert.equal(tasks[0].title, 'Keep me');
+
+  // A valid title still works.
+  await request(app).post('/api/tasks').set(user).send({ title: 'Valid task' }).expect(201);
+});
