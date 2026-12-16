@@ -53,6 +53,9 @@ const fields = (body = {}) =>
     .filter((k) => typeof body[k] === 'string')
     .map((k) => [k, body[k]]));
 
+// True when a title is sent but is empty or only spaces.
+const blankTitle = (body) => typeof body?.title === 'string' && !body.title.trim();
+
 tasks.get('/', async (req, res) => {
   const filter = { owner: req.userId };
   if (STATUSES.includes(req.query.status)) filter.status = req.query.status;
@@ -65,10 +68,13 @@ tasks.get('/', async (req, res) => {
 });
 
 tasks.post('/', async (req, res) => {
+  if (typeof req.body?.title !== 'string' || !req.body.title.trim())
+    return fail(res, 400, 'Enter a task title.');
   res.status(201).json(await Task.create({ ...fields(req.body), owner: req.userId }));
 });
 
 tasks.patch('/:id', async (req, res) => {
+  if (blankTitle(req.body)) return fail(res, 400, 'Enter a task title.');
   const task = await Task.findOneAndUpdate(
     { _id: req.params.id, owner: req.userId },
     fields(req.body),
